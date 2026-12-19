@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e18">
+<title>Smart Radio Simulador</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#131a2a;--line:rgba(255,255,255,.13);--ink:#eef1f7;--muted:#9aa4b8;--amber:#f4b54a;--ok:#5be08f;--mal:#ff7b7b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px 12px max(24px,env(safe-area-inset-bottom))}
+  main{max-width:520px;margin:0 auto}
+  h1{margin:4px 0 2px;font-size:24px;text-align:center;color:var(--amber)}
+  .sub{margin:0 0 10px;text-align:center;color:var(--muted);font-size:14px}
+  .flag{height:4px;border-radius:2px;background:linear-gradient(90deg,#f2c230 33.4%,#1d3f9e 33.4% 66.7%,#c8202f 66.7%);margin-bottom:12px}
+  .caja{background:linear-gradient(180deg,#2a3042,#1a2030);border:2px solid #3b4358;border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .fila-pant{display:flex;gap:10px;align-items:center}
+  .marco{flex:1;background:#000;border:3px solid #0b0e16;border-radius:8px;padding:6px}
+  #oled{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000}
+  .led{width:12px;height:12px;border-radius:50%;background:#432;box-shadow:0 0 0 2px #0b0e16;flex:none}
+  .led.on{background:#ff4b3a;box-shadow:0 0 10px 3px rgba(255,75,58,.7),0 0 0 2px #0b0e16}
+  .botones{display:flex;justify-content:space-between;gap:6px;margin:18px 0 8px}
+  .bw{flex:1;text-align:center;font-size:10px;letter-spacing:.05em;color:#aeb6c8;font-weight:700}
+  .bw button{display:block;margin:0 auto 6px;width:54px;height:54px;border-radius:50%;border:3px solid #0b0e16;background:radial-gradient(circle at 35% 30%,#8a93a8,#4a5266);box-shadow:0 4px 0 #0b0e16;color:#fff;font-size:20px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+  .bw button:active,.bw button.apr{transform:translateY(3px);box-shadow:0 1px 0 #0b0e16}
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .vol{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#aeb6c8;font-weight:700}
+  .vol input{flex:1;accent-color:var(--amber)}
+  .acc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .bt{background:#1d2740;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+  .bt.p{background:var(--amber);color:#1a1205;border:0;font-weight:800}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+  summary{cursor:pointer;font-weight:700}
+  details label{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:14px;color:var(--ink)}
+  details label small{display:block;color:var(--muted);font-size:12px}
+  details select{margin-left:auto;background:#0b1020;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+  details input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--amber)}
+  #serie{margin:10px 0 0;max-height:220px;overflow:auto;background:#05070c;border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#9fe8b0;white-space:pre-wrap;word-break:break-word}
+  .nota{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+  #tel{position:fixed;inset:0;background:rgba(5,7,12,.82);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+  #tel[hidden]{display:none}
+  .movil{width:min(360px,100%);max-height:100%;overflow:auto;background:#fff;color:#111;border-radius:22px;border:6px solid #1b2236}
+  .barra-url{background:#e9ecf3;padding:8px 12px;font-size:13px;color:#333}
+  .pag{background:#0b1020;color:#eef1f7;padding:16px}
+  .pag h2{margin:0 0 6px;color:#f4b54a;font-size:22px}.pag p{color:#9aa4b8;font-size:14px;margin:4px 0}
+  .pag label{display:block;margin:14px 0 4px;color:#9aa4b8;font-size:14px}
+  .pag select,.pag input{width:100%;padding:12px;border-radius:10px;border:1px solid #33405f;background:#111826;color:#fff;font-size:16px}
+  .pag .g{display:block;width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#f4b54a;color:#1a1205;font-size:18px;font-weight:800;cursor:pointer}
+  .pag .o{display:block;width:100%;margin-top:10px;padding:12px;border:2px solid #f4b54a;border-radius:12px;background:transparent;color:#f4b54a;font-size:16px;font-weight:800;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>📻 Smart Radio Simulador</h1>
+  <p class="sub">Prueba la radio de Chamos antes de armarla</p>
+  <div class="flag" aria-hidden="true"></div>
+
+  <section class="caja" aria-label="La radio">
+    <div class="fila-pant">
+      <div class="marco"><canvas id="oled" width="128" height="64" aria-label="Pantalla de la radio" role="img"></canvas></div>
+      <div class="led" id="led" title="Encendida"></div>
+    </div>
+    <div class="botones">
+      <div class="bw"><button id="b-anterior" type="button" aria-label="Anterior">⏮</button>ANTERIOR</div>
+      <div class="bw"><button id="b-siguiente" type="button" aria-label="Siguiente">⏭</button>SIGUIENTE</div>
+      <div class="bw"><button id="b-escaneo" type="button" aria-label="Escanear">🔍</button>ESCANEAR</div>
+      <div class="bw"><button id="b-pais" type="button" aria-label="País">🌎</button>PAÍS</div>
+    </div>
+    <div class="vol"><span>VOL</span><input id="vol" type="range" min="0" max="21" step="1" value="12" aria-label="Volumen"><span id="volN">12</span></div>
+  </section>
+
+  <div class="acc">
+    <button class="bt p" id="b-power" type="button">⏻ Encender</button>
+    <button class="bt" id="b-reset-boot" type="button">Encender con ESCANEAR apretado</button>
+    <button class="bt" id="b-reset-uso" type="button">PAÍS + ESCANEAR 5 s</button>
+  </div>
+
+  <details open>
+    <summary>Ajustes de la placa (iguales a los del programa)</summary>
+    <label><input type="checkbox" id="a-psram"><span>Placa con PSRAM <small>PLACA_CON_PSRAM: acepta emisoras AAC, además de MP3</small></span></label>
+    <label><input type="checkbox" id="a-http" checked><span>Solo emisoras http <small>SOLO_HTTP: las https se descartan</small></span></label>
+    <label><span>Segundos por emisora al escanear <small>SEGUNDOS_ESCANEO</small></span>
+      <select id="a-seg"><option>3</option><option selected>6</option><option>10</option><option>15</option></select></label>
+    <p class="nota">Los ajustes de emisoras se aplican al cargar un país: toca PAÍS o reinicia la radio.</p>
+  </details>
+
+  <details>
+    <summary>Pruebas de fallos</summary>
+    <label><input type="checkbox" id="f-demo"><span>Modo demo sin internet <small>emisoras y sonidos de mentira, para ver cómo se comporta la pantalla</small></span></label>
+    <label><input type="checkbox" id="f-red"><span>Internet caído <small>el directorio de emisoras no responde</small></span></label>
+    <label><input type="checkbox" id="f-wifi"><span>WiFi caído <small>la red guardada no conecta y se abre el menú de WiFi</small></span></label>
+    <button class="bt" id="f-borrar" type="button" style="margin-top:14px">Borrar WiFi y país guardados</button>
+  </details>
+
+  <details>
+    <summary>Monitor serie (lo que mostraría el Arduino IDE)</summary>
+    <pre id="serie" aria-live="off"></pre>
+  </details>
+
+  <p class="nota" id="nota-https"></p>
+  <p class="nota">Es un simulador: copia el comportamiento del programa <b>radio_chamos.ino</b> (pantalla de 4 líneas, 4 botones, volumen, menú de WiFi y escaneo). Las emisoras vienen de Radio Browser. Algunas bloquean oyentes de otros países.</p>
+</main>
+
+<div id="tel" hidden>
+  <div class="movil">
+    <div class="barra-url">🔒 192.168.4.1 (tu teléfono, conectado a la red RadioChamos)</div>
+    <div class="pag">
+      <h2>Radio Chamos</h2>
+      <p>Elige tu red WiFi y escribe la clave. Solo se hace una vez.</p>
+      <p style="color:#ff9a9a">Es una simulación: no escribas tu clave real.</p>
+      <label for="p-red">Tu red WiFi</label>
+      <select id="p-red"></select>
+      <label for="p-otra">Nombre de la red, si no aparece en la lista</label>
+      <input id="p-otra" maxlength="32" autocomplete="off">
+      <label for="p-clave">Clave del WiFi</label>
+      <input id="p-clave" type="text" maxlength="63" autocomplete="off" placeholder="cualquier cosa">
+      <button class="g" id="p-ok" type="button">Guardar y conectar</button>
+      <button class="o" id="p-buscar" type="button">Buscar redes otra vez</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== NÚCLEO: copia el comportamiento del programa radio_chamos.ino =====
+   No toca la pantalla ni el audio directamente: usa las funciones de "hw", que la página
+   (o las pruebas) le entrega. Así se puede probar sin un navegador. */
+var PAISES = [["VE", "Venezuela"], ["CO", "Colombia"], ["EC", "Ecuador"], ["PE", "Peru"], ["MX", "Mexico"],
+              ["AR", "Argentina"], ["CL", "Chile"], ["BR", "Brasil"], ["ES", "Espana"], ["US", "EE.UU."]];
+var SERVIDORES = ["de1.api.radio-browser.info", "nl1.api.radio-browser.info", "at1.api.radio-browser.info"];
+
+function Radio(hw, cfg) {
+  this.hw = hw;
+  this.cfg = Object.assign({ psram: false, soloHttp: true, segundosEscaneo: 6, maxEmisoras: 40, pedir: 100 }, cfg || {});
+  this.lista = []; this.actual = 0; this.pais = 0; this.volumen = 12;
+  this.escaneando = false; this.esperandoSonido = false; this.encendida = false; this.ocupada = false;
+  this.inicioConexion = 0; this.saltarEn = 0; this.proximoEscaneo = 0; this.desdeBorrado = 0;
+  this.generacion = 0;
+}
+Radio.prototype.mostrar = function (a, b, c) {
+  this.hw.serie("[" + a + "] " + (b || "") + " | " + (c || ""));
+  this.hw.mostrar(a || "", b || "", c || "", this.escaneando);
+};
+// Igual que emisoraUtil() del programa
+Radio.prototype.emisoraUtil = function (url, codec) {
+  url = url || ""; codec = codec || "";
+  if (url.length < 10 || url.length >= 160) return false;
+  if (this.cfg.soloHttp && url.indexOf("http://") !== 0) return false;
+  if (/^mp3/i.test(codec)) return true;
+  if (this.cfg.psram && /^aac/i.test(codec)) return true;
+  return false;
+};
+Radio.prototype.nombrePais = function () { return PAISES[this.pais][1]; };
+
+Radio.prototype.encender = async function (opciones) {
+  opciones = opciones || {};
+  var g = ++this.generacion;
+  this.encendida = true; this.ocupada = true; this.escaneando = false; this.lista = []; this.esperandoSonido = false; this.saltarEn = 0;
+  this.hw.pararAudio();
+  this.pais = parseInt(this.hw.leer("pais", "0"), 10) || 0;
+  if (this.pais >= PAISES.length) this.pais = 0;
+  var conectado = await this.iniciarWifi(opciones.escaneoApretado, g);
+  if (g !== this.generacion || !conectado) return;
+  await this.cargarPais(this.pais, g);
+};
+Radio.prototype.apagar = function () {
+  this.generacion++; this.encendida = false; this.ocupada = false; this.escaneando = false;
+  this.hw.pararAudio(); this.hw.cerrarPortal(); this.hw.mostrar("", "", "", false);
+  this.hw.serie("[apagada]");
+};
+Radio.prototype.reiniciar = function (opciones) { this.hw.pararAudio(); this.hw.cerrarPortal(); return this.encender(opciones); };
+
+// Devuelve true si quedó conectada; false si se abrió el menú de WiFi (y la radio se reinició)
+Radio.prototype.iniciarWifi = async function (escaneoApretado, g) {
+  var hw = this.hw;
+  if (escaneoApretado) {                 // ESCANEAR apretado 3 segundos al encender
+    await hw.esperar(3000); if (g !== this.generacion) return false;
+    hw.borrar("ssid"); hw.borrar("clave");
+    this.mostrar("Radio Chamos", "WiFi borrado", ""); await hw.esperar(1500); if (g !== this.generacion) return false;
+  }
+  var ssid = hw.leer("ssid", ""), clave = hw.leer("clave", "");
+  if (ssid) {
+    this.mostrar("Radio Chamos", "Conectando al WiFi", ssid);
+    var ok = await hw.wifiConecta(ssid, clave, 20000); if (g !== this.generacion) return false;
+    if (ok) { this.mostrar("Radio Chamos", "WiFi conectado", ""); return true; }
+  }
+  // Menú de WiFi: la radio crea la red "RadioChamos" y espera
+  this.mostrar("Conecta el telefono", "a la red RadioChamos", "y elige tu WiFi");
+  var r = await hw.abrirPortal(300000); hw.cerrarPortal(); if (g !== this.generacion) return false;
+  if (r && r.ssid) { hw.guardar("ssid", r.ssid); hw.guardar("clave", r.clave || ""); }
+  await hw.esperar(1500); if (g !== this.generacion) return false;
+  this.encender();                      // la radio se reinicia sola
+  return false;
+};
+
+Radio.prototype.descargarLista = async function (servidor, codigo) {
+  var datos = await this.hw.pedirLista(servidor, codigo, this.cfg.pedir);
+  var nueva = [];
+  for (var i = 0; i < datos.length; i++) {
+    var e = datos[i], url = e.url_resolved || "";
+    if (!this.emisoraUtil(url, e.codec)) continue;
+    nueva.push({ nombre: String(e.name || "").trim().slice(0, 39), url: url });
+    if (nueva.length >= this.cfg.maxEmisoras) break;
+  }
+  this.lista = nueva;
+  return nueva.length > 0;
+};
+Radio.prototype.cargarPais = async function (indice, g) {
+  g = g || this.generacion;
+  this.ocupada = true; this.pais = indice; this.hw.guardar("pais", String(indice));
+  this.escaneando = false; this.hw.pararAudio();
+  this.mostrar(this.nombrePais(), "Buscando emisoras...", "");
+  var listo = false;
+  for (var i = 0; i < SERVIDORES.length && !listo; i++) {
+    try { listo = await this.descargarLista(SERVIDORES[i], PAISES[indice][0]); }
+    catch (e) { this.hw.serie("El directorio " + SERVIDORES[i] + " no respondio"); }
+    if (g !== this.generacion) return;
+  }
+  if (!listo) { this.mostrar(this.nombrePais(), "Sin emisoras", "Toca PAIS para reintentar"); this.lista = []; this.ocupada = false; return; }
+  this.mostrar(this.nombrePais(), this.lista.length + " emisoras", "");
+  await this.hw.esperar(800); if (g !== this.generacion) return;
+  this.ocupada = false;
+  this.tocar(0);
+};
+Radio.prototype.tocar = function (indice) {
+  var total = this.lista.length; if (total === 0) return;
+  this.actual = ((indice % total) + total) % total;
+  this.hw.pararAudio();
+  this.mostrar(this.nombrePais(), this.lista[this.actual].nombre, "Conectando...");
+  this.inicioConexion = this.hw.ahora(); this.esperandoSonido = true; this.saltarEn = 0;
+  if (!this.hw.tocarAudio(this.lista[this.actual].url)) { this.esperandoSonido = false; this.saltarEn = this.hw.ahora() + 1500; }
+};
+Radio.prototype.errorAudio = function () {         // la emisora no abre, o se cayó mientras sonaba
+  if (!this.encendida || this.ocupada || this.lista.length === 0) return;
+  this.esperandoSonido = false; this.saltarEn = this.hw.ahora() + 1500;
+};
+Radio.prototype.pulsar = function (boton) {        // un toque en un botón
+  if (!this.encendida || this.ocupada) return;      // como en la placa, mientras busca no atiende botones
+  if (boton === "siguiente") { this.escaneando = false; this.tocar(this.actual + 1); }
+  else if (boton === "anterior") { this.escaneando = false; this.tocar(this.actual - 1); }
+  else if (boton === "pais") { this.cargarPais((this.pais + 1) % PAISES.length); }
+  else if (boton === "escaneo") {
+    this.escaneando = !this.escaneando;
+    if (this.escaneando) this.tocar(this.actual + 1);
+    else if (this.lista.length) this.mostrar(this.nombrePais(), this.lista[this.actual].nombre, "Te quedas aqui");
+  }
+};
+Radio.prototype.ponerVolumen = function (v) { this.volumen = Math.max(0, Math.min(21, v | 0)); this.hw.volumen(this.volumen); };
+
+// Igual que loop() del programa; la página lo llama cada 50 ms
+Radio.prototype.loop = function () {
+  if (!this.encendida) return;
+  var hw = this.hw, t = hw.ahora();
+  // PAIS + ESCANEAR apretados 5 segundos: borra el WiFi y reinicia
+  if (hw.apretado("pais") && hw.apretado("escaneo")) {
+    if (this.desdeBorrado === 0) this.desdeBorrado = t;
+    else if (t - this.desdeBorrado > 5000) {
+      this.desdeBorrado = 0; hw.borrar("ssid"); hw.borrar("clave");
+      this.mostrar("Radio Chamos", "WiFi borrado", "Reiniciando...");
+      var self = this; this.generacion++; hw.pararAudio();
+      hw.esperar(1500).then(function () { self.encender(); });
+      return;
+    }
+  } else this.desdeBorrado = 0;
+  if (this.ocupada) return;
+  if (this.esperandoSonido && hw.sonando()) {
+    this.esperandoSonido = false; this.proximoEscaneo = t + this.cfg.segundosEscaneo * 1000;
+    this.mostrar(this.nombrePais(), this.lista[this.actual].nombre, "Sonando");
+  }
+  if (this.esperandoSonido && t - this.inicioConexion > 12000) { this.esperandoSonido = false; this.saltarEn = t; }
+  if (this.saltarEn !== 0 && t >= this.saltarEn) { this.saltarEn = 0; this.tocar(this.actual + 1); }
+  if (this.escaneando && !this.esperandoSonido && t >= this.proximoEscaneo) this.tocar(this.actual + 1);
+};
+
+</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var oled = $("oled"), ctx = oled.getContext("2d");
+  var audio = new Audio(); audio.preload = "none";
+  var arranque = Date.now(), urlActual = null, reproduciendo = false, held = {}, portalRes = null, ac = null, tono = null;
+  var REDES = ["Casa Perez", "Cafe Luna", "WiFi Vecino 5G"];
+
+  function cfgActual() {
+    return { psram: $("a-psram").checked, soloHttp: $("a-http").checked, segundosEscaneo: parseInt($("a-seg").value, 10) };
+  }
+  function leer(k, d) { try { var v = localStorage.getItem("srsim_" + k); return v === null ? d : v; } catch (e) { return d; } }
+  function guardar(k, v) { try { localStorage.setItem("srsim_" + k, v); } catch (e) {} }
+  function borrar(k) { try { localStorage.removeItem("srsim_" + k); } catch (e) {} }
+
+  /* ---------- pantalla OLED 128 x 64 ---------- */
+  function pintar(l1, l2, l3, esc) {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 128, 64);
+    if (!radio.encendida) return;
+    ctx.fillStyle = "#bfefff"; ctx.font = "10px monospace"; ctx.textBaseline = "alphabetic";
+    var lineas = [l1, l2, l3, esc ? "Escaneando..." : ""];
+    for (var i = 0; i < 4; i++) ctx.fillText(String(lineas[i]).slice(0, 21), 1, 11 + i * 16);
+  }
+
+  /* ---------- sonido de mentira para el modo demo ---------- */
+  function iniciarTono(n) {
+    detenerTono();
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "triangle"; o.frequency.value = 220 + (n % 7) * 70;
+      g.gain.value = 0.15 * (radio.volumen / 21); o.connect(g); g.connect(ac.destination); o.start();
+      tono = { o: o, g: g };
+    } catch (e) {}
+  }
+  function detenerTono() { if (tono) { try { tono.o.stop(); } catch (e) {} tono = null; } }
+
+  /* ---------- las "piezas" que usa el núcleo ---------- */
+  var hw = {
+    ahora: function () { return performance.now(); },
+    esperar: function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); },
+    serie: function (t) {
+      var s = Math.floor((Date.now() - arranque) / 1000), p = $("serie");
+      p.textContent += ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + (s % 60)).slice(-2) + "  " + t + "\n";
+      if (p.textContent.length > 8000) p.textContent = p.textContent.slice(-6000);
+      p.scrollTop = p.scrollHeight;
+    },
+    mostrar: pintar, leer: leer, guardar: guardar, borrar: borrar,
+    pedirLista: function (servidor, cc, n) {
+      if ($("f-red").checked) return Promise.reject(new Error("sin internet"));
+      if ($("f-demo").checked) {
+        var nombres = ["Radio Caracas Demo", "Salsa 24 horas", "Llanera FM", "Noticias del Zulia", "Rumba Cali", "Vallenato Total", "Bolero y Mas", "Tropical 98", "Rock del Barrio", "Musica Andina"];
+        return Promise.resolve(nombres.map(function (x, i) { return { name: x + " " + cc, url_resolved: "http://demo.chamos.local/" + i, codec: i % 4 === 3 ? "AAC" : "MP3" }; }));
+      }
+      return fetch("https://" + servidor + "/json/stations/search?countrycode=" + encodeURIComponent(cc) + "&hidebroken=true&order=clickcount&reverse=true&limit=" + n)
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    },
+    tocarAudio: function (url) {
+      urlActual = url; reproduciendo = false;
+      if ($("f-demo").checked) { var n = parseInt(url.split("/").pop(), 10) || 0; setTimeout(function () { if (urlActual === url) { reproduciendo = true; iniciarTono(n); } }, 700); return true; }
+      var u = url;
+      if (location.protocol === "https:" && u.indexOf("http://") === 0) { u = "https://" + u.slice(7); hw.serie("(navegador) la pagina es https: se prueba la emisora por https"); }
+      audio.src = u;
+      var p = audio.play(); if (p && p.catch) p.catch(function () { if (urlActual === url) radio.errorAudio(); });
+      return true;
+    },
+    pararAudio: function () {
+      urlActual = null; reproduciendo = false; detenerTono();
+      audio.pause(); audio.removeAttribute("src");
+      try { audio.load(); } catch (e) {}
+    },
+    sonando: function () { return !!urlActual && reproduciendo; },
+    volumen: function (v) { audio.volume = v / 21; if (tono) tono.g.gain.value = 0.15 * (v / 21); },
+    apretado: function (n) { return !!held[n]; },
+    redes: function () { return REDES; },
+    abrirPortal: function (ms) {
+      return new Promise(function (resolve) {
+        portalRes = resolve; llenarRedes(); $("p-otra").value = ""; $("p-clave").value = ""; $("tel").hidden = false;
+        setTimeout(function () { if (portalRes === resolve) { portalRes = null; $("tel").hidden = true; resolve(null); } }, ms);
+      });
+    },
+    cerrarPortal: function () { $("tel").hidden = true; if (portalRes) { var r = portalRes; portalRes = null; r(null); } },
+    wifiConecta: function (ssid, clave, ms) {
+      return new Promise(function (r) { setTimeout(function () { r(!$("f-wifi").checked); }, $("f-wifi").checked ? 3000 : 1200); });
+    }
+  };
+  var radio = new Radio(hw, cfgActual());
+
+  audio.addEventListener("playing", function () { if (urlActual) reproduciendo = true; });
+  audio.addEventListener("error", function () { if (urlActual) radio.errorAudio(); });
+  audio.addEventListener("ended", function () { if (urlActual) radio.errorAudio(); });
+  setInterval(function () { radio.cfg = Object.assign(radio.cfg, cfgActual()); radio.loop(); }, 50);
+
+  /* ---------- menú de WiFi en el teléfono simulado ---------- */
+  function llenarRedes() {
+    $("p-red").innerHTML = "";
+    REDES.concat(["Otra red (escribe el nombre abajo)"]).forEach(function (n, i) {
+      var o = document.createElement("option"); o.value = i < REDES.length ? n : ""; o.textContent = n; $("p-red").appendChild(o);
+    });
+  }
+  $("p-buscar").onclick = function () { llenarRedes(); hw.serie("(telefono) buscando redes otra vez"); };
+  $("p-ok").onclick = function () {
+    var ssid = $("p-otra").value.trim() || $("p-red").value;
+    if (!ssid || ssid.length > 32) { alert("Falta el nombre de la red, o es demasiado largo."); return; }
+    if (portalRes) { var r = portalRes; portalRes = null; r({ ssid: ssid, clave: $("p-clave").value }); }
+  };
+
+  /* ---------- controles ---------- */
+  function actualizarLed() { $("led").className = "led" + (radio.encendida ? " on" : ""); $("b-power").textContent = radio.encendida ? "⏻ Apagar" : "⏻ Encender"; }
+  ["anterior", "siguiente", "escaneo", "pais"].forEach(function (n) {
+    var b = $("b-" + n);
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); held[n] = true; b.className = "apr"; radio.pulsar(n); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { b.addEventListener(ev, function () { held[n] = false; b.className = ""; }); });
+  });
+  $("vol").oninput = function () { $("volN").textContent = this.value; radio.ponerVolumen(parseInt(this.value, 10)); };
+  $("b-power").onclick = function () {
+    if (radio.encendida) { radio.apagar(); } else { radio.ponerVolumen(parseInt($("vol").value, 10)); radio.encender(); }
+    actualizarLed();
+  };
+  $("b-reset-boot").onclick = function () { radio.ponerVolumen(parseInt($("vol").value, 10)); radio.reiniciar({ escaneoApretado: true }); actualizarLed(); };
+  $("b-reset-uso").onclick = function () {
+    if (!radio.encendida) { alert("Primero enciende la radio."); return; }
+    held.pais = held.escaneo = true; $("b-pais").className = $("b-escaneo").className = "apr";
+    hw.serie("(tu) apretando PAIS + ESCANEAR durante 5 segundos...");
+    setTimeout(function () { held.pais = held.escaneo = false; $("b-pais").className = $("b-escaneo").className = ""; }, 7000);
+  };
+  $("f-borrar").onclick = function () { borrar("ssid"); borrar("clave"); borrar("pais"); hw.serie("(memoria borrada: WiFi y pais)"); };
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    var m = { ArrowRight: "siguiente", ArrowLeft: "anterior", s: "escaneo", S: "escaneo", p: "pais", P: "pais" }[e.key];
+    if (m) { e.preventDefault(); radio.pulsar(m); }
+  });
+  setInterval(actualizarLed, 300);
+  pintar("", "", "", false);
+  if (location.protocol === "https:") $("nota-https").textContent = "Estás en una página segura (https): el navegador solo deja sonar emisoras https, así que el simulador prueba las emisoras http por https y algunas no sonarán. En la APK, y en la placa, suenan todas.";
+  if (location.hash === "#demo") { $("f-demo").checked = true; }
+  hw.serie("Simulador listo. Toca 'Encender'. Atajos: flechas = anterior/siguiente, S = escanear, P = pais.");
+})();
+</script>
+</body>
+</html>
