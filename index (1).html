@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<title>Chamos Smart Radio</title>
+<style>
+  :root{--bg:#07090f;--panel:#111826;--line:rgba(255,255,255,.12);--ink:#eef1f7;--muted:#9aa4b8;--amber:#f4b54a;--ok:#5be08f;--mal:#ff7b7b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px 12px max(20px,env(safe-area-inset-bottom))}
+  main{max-width:480px;margin:0 auto}
+  h1{margin:4px 0 8px;font-size:24px;text-align:center;color:var(--amber)}
+  h2{font-size:17px;margin:0 0 6px;color:var(--amber)}
+  .flag{height:4px;border-radius:2px;background:linear-gradient(90deg,#f2c230 33.4%,#1d3f9e 33.4% 66.7%,#c8202f 66.7%);margin-bottom:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+  #disp{display:flex;gap:14px;align-items:center}
+  #logo{width:72px;height:72px;border-radius:14px;background:#1b2436;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden}
+  #nom{font-size:20px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+  #det{font-size:13px;color:var(--muted);margin-top:4px}
+  #est{font-size:13px;margin-top:6px;font-weight:700;color:var(--muted)}
+  #est.ok{color:var(--ok)}#est.mal{color:var(--mal)}
+  .ctl{display:flex;gap:10px;justify-content:center;align-items:center;margin:16px 0 10px}
+  .ctl button{border:0;border-radius:50%;width:58px;height:58px;font-size:22px;background:#1d2740;color:var(--ink);cursor:pointer}
+  .ctl button.gr{width:74px;height:74px;font-size:30px;background:var(--amber);color:#1a1205}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  #esc{display:block;width:100%;padding:14px;border:2px solid var(--amber);border-radius:14px;background:transparent;color:var(--amber);font:800 17px system-ui,sans-serif;cursor:pointer}
+  #esc.on{background:var(--amber);color:#1a1205}
+  .fila{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+  .fila input[type=range]{flex:1;accent-color:var(--amber)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+  .chips button,.btn2{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+  .chips button.on{border-color:var(--amber);color:var(--amber);background:#1a2236}
+  select,input[type=search],input[type=text]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1020;color:var(--ink);font:inherit;font-size:16px;margin-top:8px}
+  .busca{display:flex;gap:8px}.busca input{flex:1;min-width:0}
+  .busca button{margin-top:8px;border:0;border-radius:10px;background:var(--amber);color:#1a1205;font:800 15px system-ui,sans-serif;padding:0 16px;cursor:pointer}
+  label.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-top:8px}
+  #fmBtn{display:block;width:100%;margin-top:12px;padding:13px;border:2px solid #4aa3ff;border-radius:14px;background:transparent;color:#8cc5ff;font:800 15px system-ui,sans-serif;cursor:pointer}
+  #fmCaja{margin-top:10px;padding:12px;border-radius:12px;background:#0b1020;border:1px solid var(--line);font-size:14px;color:var(--muted);line-height:1.5}
+  #fmCaja[hidden]{display:none}
+  #fmCaja button{display:block;width:100%;margin-top:8px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#1b2436;color:var(--ink);font:700 15px system-ui,sans-serif;text-align:left;cursor:pointer}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+  summary{cursor:pointer;font-weight:700}
+  #lista,#mias{list-style:none;margin:10px 0 0;padding:0}
+  #lista li,#mias li{display:flex;align-items:center;gap:8px;padding:10px 6px;border-bottom:1px solid var(--line)}
+  #lista li.act{background:#1a2236;border-radius:10px}
+  #lista .n{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;cursor:pointer;padding:4px 0;overflow-wrap:anywhere}
+  #lista .n small{display:block;color:var(--muted);font-size:12px}
+  #lista .f,#mias .q{background:none;border:0;font-size:22px;color:#555e75;cursor:pointer;padding:4px 8px}
+  #lista .f.on{color:var(--amber)}
+  #mias .q{font-size:14px;color:var(--amber);border:1px solid var(--amber);border-radius:10px;padding:6px 10px}
+  #mias span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+  #msg{margin:10px 2px;font-size:14px;color:var(--muted);min-height:20px}
+  .aviso{margin-top:16px;font-size:12px;color:var(--muted);line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+  <h1>📻 Chamos Smart Radio</h1>
+  <div class="flag" aria-hidden="true"></div>
+
+  <section class="card" aria-label="Emisora sonando">
+    <div id="disp">
+      <div id="logo" aria-hidden="true">📻</div>
+      <div style="min-width:0"><div id="nom">Elige una emisora</div><div id="det"></div><div id="est" role="status" aria-live="polite"></div></div>
+    </div>
+    <div class="ctl">
+      <button id="ant" type="button" aria-label="Emisora anterior">⏮</button>
+      <button id="pp" class="gr" type="button" aria-label="Tocar o pausar">▶</button>
+      <button id="sig" type="button" aria-label="Emisora siguiente">⏭</button>
+    </div>
+    <button id="esc" type="button">🔍 Escanear emisoras</button>
+    <div class="fila"><span>Vol</span><input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volumen"></div>
+    <div class="fila"><span>Escanear cada</span>
+      <select id="seg" aria-label="Segundos por emisora" style="margin:0;width:auto"><option value="4">4 s</option><option value="6" selected>6 s</option><option value="10">10 s</option><option value="15">15 s</option></select>
+    </div>
+  </section>
+
+  <button id="fmBtn" type="button">📡 Radio FM del teléfono (sin internet)</button>
+  <div id="fmCaja" hidden></div>
+
+  <div class="chips" id="chips" role="group" aria-label="País"></div>
+  <select id="pais" aria-label="Otro país"><option value="">Otro país…</option></select>
+  <div class="busca"><input id="buscar" type="search" placeholder="Buscar emisora: Olímpica, La Bacana…" aria-label="Buscar emisora por nombre"><button id="buscarIr" type="button">Buscar</button></div>
+  <label class="chk"><input type="checkbox" id="mundo"> Buscar en todo el mundo, no solo en el país elegido</label>
+  <div class="chips"><button id="verFav" type="button">⭐ Favoritas</button></div>
+
+  <div id="msg" role="status" aria-live="polite"></div>
+  <ul id="lista"></ul>
+
+  <details>
+    <summary>Agregar una emisora que no sale</summary>
+    <p class="aviso" style="margin-top:8px">Pega el nombre y la dirección de su transmisión (suele terminar en .mp3, .aac o /stream). Sale primera en la lista de cualquier país.</p>
+    <input type="text" id="miaN" placeholder="Nombre (La Bacana)" maxlength="60" aria-label="Nombre de la emisora">
+    <div class="busca"><input type="text" id="miaU" placeholder="https://… dirección de la transmisión" inputmode="url" aria-label="Dirección de la transmisión"><button id="miaOk" type="button">Agregar</button></div>
+    <ul id="mias"></ul>
+  </details>
+
+  <p class="aviso">Las emisoras vienen de Radio Browser, un directorio libre y comunitario de radios de internet. Cada emisora es responsable de su transmisión y algunas bloquean oyentes de otros países. La radio FM del teléfono funciona sin internet, pero solo en teléfonos que traen el chip de radio y desde esta aplicación para Android.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var SERVIDORES = ["https://de1.api.radio-browser.info", "https://nl1.api.radio-browser.info", "https://at1.api.radio-browser.info"];
+  var RAPIDOS = [["VE", "🇻🇪 Venezuela"], ["CO", "🇨🇴 Colombia"], ["EC", "🇪🇨 Ecuador"], ["PE", "🇵🇪 Perú"], ["MX", "🇲🇽 México"], ["AR", "🇦🇷 Argentina"], ["CL", "🇨🇱 Chile"], ["BR", "🇧🇷 Brasil"], ["ES", "🇪🇸 España"], ["US", "🇺🇸 EE. UU."]];
+  var audio = new Audio(); audio.preload = "none";
+  var base = [], cola = [], visibles = [], actual = -1, pais = "VE", vista = "pais", titulo = "";
+  var escaneando = false, temporizador = null, vigilante = null, token = 0;
+  var soloHttps = location.protocol === "https:";        // en la web el navegador bloquea las http; en la aplicación no
+  var nativo = function () { return window.ChamosNativo || null; };
+
+  function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function leer(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  var favoritas = leer("rc_fav", []), mias = leer("rc_mias", []);
+  function decir(t) { $("msg").textContent = t || ""; }
+  function estado(t, c) { $("est").textContent = t; $("est").className = c || ""; }
+  function quitarTildes(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function urlDe(s) { return s.url_resolved || s.url || ""; }
+  function esFav(s) { return favoritas.some(function (f) { return f.stationuuid === s.stationuuid; }); }
+
+  function api(ruta, i) {
+    i = i || 0;
+    return fetch(SERVIDORES[i] + ruta).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .catch(function (e) { if (i + 1 < SERVIDORES.length) return api(ruta, i + 1); throw e; });
+  }
+
+  /* ---------- la lista que se ve: mis emisoras primero, luego las del directorio ---------- */
+  function paraMostrar() {
+    var propias = mias.map(function (m) { return { stationuuid: "mia-" + m.url, name: m.nombre, url_resolved: m.url, mia: true }; });
+    return vista === "fav" ? favoritas : propias.concat(base);
+  }
+  function armar() {
+    var sonaba = cola[actual] ? cola[actual].stationuuid : null;
+    cola = paraMostrar();
+    var i = sonaba ? cola.findIndex(function (s) { return s.stationuuid === sonaba; }) : -1;
+    actual = i;
+    dibujar();
+  }
+  function dibujar() {
+    var q = quitarTildes($("buscar").value.trim().toLowerCase());
+    visibles = cola.filter(function (s) { return !q || quitarTildes((s.name || "").toLowerCase()).indexOf(q) >= 0; }).slice(0, 500);
+    var ul = $("lista"); ul.innerHTML = "";
+    visibles.forEach(function (s, i) {
+      var li = document.createElement("li"); if (cola[actual] && cola[actual].stationuuid === s.stationuuid) li.className = "act";
+      var b = document.createElement("button"); b.type = "button"; b.className = "n"; b.appendChild(document.createTextNode((s.name || "Sin nombre").trim()));
+      var sm = document.createElement("small");
+      sm.textContent = s.mia ? "Mía" : [s.country, s.state, (s.codec || "").toUpperCase(), s.bitrate ? s.bitrate + " kbps" : ""].filter(Boolean).join(" · ");
+      b.appendChild(sm); b.onclick = function () { detenerEscaneo(); actual = cola.indexOf(s); tocar(); };
+      var f = document.createElement("button"); f.type = "button"; f.className = "f" + (esFav(s) ? " on" : ""); f.textContent = "★"; f.setAttribute("aria-label", "Marcar como favorita");
+      f.onclick = function () { alternarFav(s); f.className = "f" + (esFav(s) ? " on" : ""); };
+      li.appendChild(b); li.appendChild(f); ul.appendChild(li);
+    });
+    if (!visibles.length) decir(vista === "fav" ? "Todavía no tienes favoritas. Toca la estrella ★ en cualquier emisora." : "No hay emisoras con esos datos.");
+  }
+  function alternarFav(s) {
+    if (esFav(s)) favoritas = favoritas.filter(function (f) { return f.stationuuid !== s.stationuuid; }); else favoritas.push(s);
+    guardar("rc_fav", favoritas);
+  }
+
+  /* ---------- reproducción ---------- */
+  function avisoNativo(suena) { try { var n = nativo(); if (n) n.sonando(!!suena); } catch (e) {} }
+  function tocar() {
+    var s = cola[actual]; if (!s) return;
+    var mio = ++token, url = urlDe(s);
+    $("nom").textContent = (s.name || "Sin nombre").trim();
+    $("det").textContent = s.mia ? "Emisora agregada por ti" : [s.country, s.state, (s.codec || "").toUpperCase(), s.bitrate ? s.bitrate + " kbps" : ""].filter(Boolean).join(" · ");
+    var logo = $("logo"); logo.innerHTML = "📻";
+    if (s.favicon && /^https?:/.test(s.favicon)) {
+      var im = new Image(); im.alt = ""; im.style.cssText = "width:72px;height:72px;object-fit:cover";
+      im.onload = function () { if (mio === token) { logo.innerHTML = ""; logo.appendChild(im); } };
+      im.src = s.favicon;
+    }
+    estado("Conectando…"); clearTimeout(vigilante);
+    if (!url) { estado("Esta emisora no tiene dirección", "mal"); if (escaneando) siguiente(1); return; }
+    audio.src = url;
+    var p = audio.play(); if (p && p.catch) p.catch(function () { if (mio === token) falla(); });
+    vigilante = setTimeout(function () { if (mio === token && !audio.paused && audio.readyState < 3) falla(); }, 12000);
+    if (s.stationuuid && s.stationuuid.indexOf("mia-") !== 0) { try { api("/json/url/" + s.stationuuid).catch(function () {}); } catch (e) {} }
+    if ("mediaSession" in navigator && window.MediaMetadata) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: (s.name || "").trim(), artist: "Chamos Smart Radio" });
+      navigator.mediaSession.setActionHandler("nexttrack", function () { siguiente(1); });
+      navigator.mediaSession.setActionHandler("previoustrack", function () { siguiente(-1); });
+    }
+    guardar("rc_ultima", { uuid: s.stationuuid, pais: pais });
+    dibujar();
+    if (escaneando) { clearTimeout(temporizador); temporizador = setTimeout(function () { if (escaneando) siguiente(1); }, Number($("seg").value) * 1000); }
+  }
+  function falla() { estado("No suena. Probando la siguiente…", "mal"); setTimeout(function () { siguiente(1); }, 1200); }
+  function siguiente(d) { if (!cola.length) return; actual = (actual + (d || 1) + cola.length) % cola.length; tocar(); }
+  audio.addEventListener("playing", function () { estado("Sonando", "ok"); $("pp").textContent = "⏸"; clearTimeout(vigilante); avisoNativo(true); });
+  audio.addEventListener("pause", function () { $("pp").textContent = "▶"; avisoNativo(false); });
+  audio.addEventListener("waiting", function () { estado("Cargando…"); });
+  audio.addEventListener("error", function () { if (audio.src) falla(); });
+
+  /* ---------- escaneo y controles ---------- */
+  function detenerEscaneo() { escaneando = false; clearTimeout(temporizador); $("esc").className = ""; $("esc").textContent = "🔍 Escanear emisoras"; }
+  $("esc").onclick = function () {
+    if (escaneando) { detenerEscaneo(); decir("Te quedaste en esta emisora."); return; }
+    if (!cola.length) { decir("Primero elige un país con emisoras."); return; }
+    escaneando = true; $("esc").className = "on"; $("esc").textContent = "✋ ¡Me quedo con esta!";
+    decir("Escaneando… toca el botón cuando oigas una que te guste.");
+    if (actual < 0) actual = 0; tocar();
+  };
+  $("sig").onclick = function () { detenerEscaneo(); siguiente(1); };
+  $("ant").onclick = function () { detenerEscaneo(); siguiente(-1); };
+  $("pp").onclick = function () {
+    if (!audio.src) { if (cola.length) { actual = Math.max(actual, 0); tocar(); } return; }
+    if (audio.paused) audio.play(); else audio.pause();
+  };
+  $("vol").oninput = function () { audio.volume = Number(this.value); guardar("rc_vol", this.value); };
+  var v0 = leer("rc_vol", "0.8"); $("vol").value = v0; audio.volume = Number(v0);
+
+  /* ---------- países y búsqueda ---------- */
+  function cargarPais(cc) {
+    pais = cc; vista = "pais"; guardar("rc_pais", cc); detenerEscaneo(); $("verFav").className = ""; $("buscar").value = "";
+    Array.prototype.forEach.call($("chips").children, function (b) { b.className = b.getAttribute("data-cc") === cc ? "on" : ""; });
+    decir("Buscando emisoras…");
+    api("/json/stations/search?countrycode=" + encodeURIComponent(cc) + "&hidebroken=true&order=clickcount&reverse=true&limit=500")
+      .then(function (r) { ponerBase(r); decir(base.length ? base.length + " emisoras. Toca una o usa Escanear." : "No hay emisoras disponibles para este país."); })
+      .catch(function () { base = []; armar(); decir("Sin internet. Prueba la radio FM del teléfono (botón azul de arriba)."); });
+  }
+  function ponerBase(r) {
+    var vistas = {};
+    base = r.filter(function (s) { var u = urlDe(s); if (!u || vistas[u] || (soloHttps && !/^https:/i.test(u))) return false; vistas[u] = true; return true; });
+    armar();
+  }
+  function buscarRemoto() {
+    var q = $("buscar").value.trim(); if (!q) { decir("Escribe el nombre de una emisora."); return; }
+    detenerEscaneo(); vista = "pais"; $("verFav").className = ""; decir("Buscando “" + q + "”…");
+    var cc = $("mundo").checked ? "" : pais, variantes = [q]; if (quitarTildes(q) !== q) variantes.push(quitarTildes(q));
+    Promise.all(variantes.map(function (v) {
+      return api("/json/stations/search?name=" + encodeURIComponent(v) + (cc ? "&countrycode=" + encodeURIComponent(cc) : "") + "&hidebroken=true&order=clickcount&reverse=true&limit=200").catch(function () { return null; });
+    })).then(function (res) {
+      if (res.every(function (x) { return x === null; })) { decir("Sin internet. Prueba la radio FM del teléfono."); return; }
+      var junto = []; res.forEach(function (x) { if (x) junto = junto.concat(x); });
+      var guardadoBusqueda = $("buscar").value; ponerBase(junto); $("buscar").value = guardadoBusqueda;
+      visibles = cola; dibujarSinFiltro();
+      decir(base.length ? base.length + " resultados para “" + q + "”." : "No encontré “" + q + "”. Puedes agregarla tú con su dirección, abajo.");
+    });
+  }
+  function dibujarSinFiltro() { var q = $("buscar").value; $("buscar").value = ""; dibujar(); $("buscar").value = q; }
+  RAPIDOS.forEach(function (p) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = p[1]; b.setAttribute("data-cc", p[0]);
+    b.onclick = function () { cargarPais(p[0]); }; $("chips").appendChild(b);
+  });
+  $("pais").onchange = function () { if (this.value) cargarPais(this.value); };
+  $("buscarIr").onclick = buscarRemoto;
+  $("buscar").addEventListener("keydown", function (e) { if (e.key === "Enter") buscarRemoto(); });
+  $("buscar").addEventListener("input", dibujar);
+  $("verFav").onclick = function () {
+    vista = vista === "fav" ? "pais" : "fav"; detenerEscaneo(); this.className = vista === "fav" ? "on" : ""; actual = -1;
+    Array.prototype.forEach.call($("chips").children, function (b) { b.className = (vista === "pais" && b.getAttribute("data-cc") === pais) ? "on" : ""; });
+    decir(vista === "fav" ? favoritas.length + " favoritas." : ""); armar();
+  };
+
+  /* ---------- mis emisoras ---------- */
+  function dibujarMias() {
+    var ul = $("mias"); ul.innerHTML = "";
+    mias.forEach(function (m, i) {
+      var li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("button");
+      s.textContent = m.nombre; b.type = "button"; b.className = "q"; b.textContent = "Quitar";
+      b.onclick = function () { mias.splice(i, 1); guardar("rc_mias", mias); dibujarMias(); armar(); };
+      li.appendChild(s); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  $("miaOk").onclick = function () {
+    var n = $("miaN").value.trim(), u = $("miaU").value.trim();
+    if (!n || !/^https?:\/\/\S{6,}$/i.test(u)) { decir("Escribe un nombre y una dirección completa que empiece con http:// o https://"); return; }
+    mias = mias.filter(function (m) { return m.url !== u; }); mias.push({ nombre: n.slice(0, 60), url: u });
+    guardar("rc_mias", mias); $("miaN").value = ""; $("miaU").value = ""; dibujarMias(); armar(); decir("Agregada: " + n + ". Sale primera en la lista.");
+  };
+
+  /* ---------- radio FM del teléfono ---------- */
+  $("fmBtn").onclick = function () {
+    var caja = $("fmCaja"); caja.hidden = false; caja.innerHTML = "";
+    var n = nativo();
+    var p = document.createElement("div");
+    if (!n) { p.textContent = "La radio FM del teléfono solo se puede abrir desde la aplicación de Android (la APK), no desde la página web."; caja.appendChild(p); return; }
+    var apps = []; try { apps = JSON.parse(n.appsDeRadio()); } catch (e) {}
+    if (!apps.length) {
+      p.textContent = "No encontré una aplicación de radio FM en este teléfono. Puede que tu modelo no traiga el chip de radio, o que su aplicación tenga otro nombre. Busca la de tu teléfono en el menú de aplicaciones.";
+      caja.appendChild(p); return;
+    }
+    p.textContent = "Elige la aplicación de radio FM de tu teléfono (suele usar el cable de los audífonos como antena):"; caja.appendChild(p);
+    apps.forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = a.etiqueta + "  (" + a.paquete + ")";
+      b.onclick = function () { if (!n.abrirApp(a.paquete)) decir("No pude abrir esa aplicación."); };
+      caja.appendChild(b);
+    });
+  };
+
+  /* ---------- arranque ---------- */
+  $("pais").onfocus = function () {
+    if (this.getAttribute("data-listo")) return; this.setAttribute("data-listo", "1");
+    api("/json/countries?hidebroken=true").then(function (c) {
+      c.filter(function (x) { return x.stationcount > 0 && x.iso_3166_1; }).sort(function (a, b) { return a.name.localeCompare(b.name, "es"); })
+        .forEach(function (x) { var o = document.createElement("option"); o.value = x.iso_3166_1; o.textContent = x.name + " (" + x.stationcount + ")"; $("pais").appendChild(o); });
+    }).catch(function () {});
+  };
+  dibujarMias();
+  cargarPais(leer("rc_pais", "VE"));
+})();
+</script>
+</body>
+</html>
